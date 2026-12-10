@@ -82,7 +82,6 @@
   @media (max-width: 520px) {
     .brand .sub { display: none; }
     .topbar .btn.small { white-space: nowrap; padding: 8px 12px; font-size: 13px; }
-    details.private { margin: 48px 24px 0 !important; }
     .hero .actions .btn { flex: 1 1 auto; justify-content: center; }
   }
 
@@ -337,28 +336,14 @@
   .lightbox button { position: absolute; top: 14px; right: 18px; background: none; border: 0; color: #fff; font-size: 34px; cursor: pointer; }
 
   /* Tareas */
-  details.private { margin: 56px auto 0 !important; max-width: 1092px !important; background: rgba(255,255,255,.06); border: 1px dashed rgba(255,255,255,.25); border-radius: 12px; padding: 14px 18px; }
-  details.private summary { cursor: pointer; font-weight: 600; color: #c4d0e2; }
-  .todo-form { display: flex; gap: 10px; margin-top: 14px; }
-  .todo-form input { flex: 1; min-width: 0; padding: 10px 14px; font: inherit; color: #fff; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.2); border-radius: 8px; outline: none; }
-  .todo-form input:focus { border-color: #5fb3ff; }
   button { font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid transparent; }
   .btn-primary { padding: 0 18px; background: var(--blue); color: #fff; font-weight: 600; }
   .filters { display: flex; gap: 6px; margin: 14px 0 8px; }
   .filters button { padding: 4px 12px; font-size: 13px; background: transparent; color: #c4d0e2; border-color: rgba(255,255,255,.2); }
   .filters button.active { background: #fff; color: var(--navy); font-weight: 600; }
-  .todo-list { list-style: none; margin: 0; padding: 0; }
-  .todo-item { display: flex; align-items: center; gap: 12px; padding: 9px 2px; border-bottom: 1px solid rgba(255,255,255,.12); }
-  .todo-item:last-child { border-bottom: none; }
-  .todo-item input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--teal); cursor: pointer; flex: none; }
-  .todo-text { flex: 1; word-break: break-word; cursor: text; }
-  .todo-item.done .todo-text { text-decoration: line-through; color: #8ea0b8; }
-  .todo-edit { flex: 1; font: inherit; color: #fff; padding: 4px 8px; background: rgba(255,255,255,.08); border: 1px solid #5fb3ff; border-radius: 6px; outline: none; }
   .delete { background: transparent; color: #8ea0b8; padding: 2px 8px; font-size: 18px; line-height: 1; }
   .delete:hover { color: #f87171; }
   .empty { color: #8ea0b8; text-align: center; padding: 14px 0; margin: 0; }
-  .todo-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 13px; color: #8ea0b8; }
-  .link-btn { background: none; color: #8ea0b8; padding: 0; text-decoration: underline; }
   .hint { font-size: 12px; color: #8ea0b8; margin: 8px 0 0; }
 
   footer { background: #071528; color: #8ea0b8; padding: 26px 0 32px; font-size: 13px; }
@@ -813,22 +798,6 @@
       </form>
     </div>
 
-    <details class="private">
-      <summary>📝 Mis tareas (área personal)</summary>
-      <form class="todo-form" id="todo-form" autocomplete="off">
-        <input id="todo-input" type="text" placeholder="¿Qué tienes que hacer?" aria-label="Nueva tarea" maxlength="200">
-        <button class="btn-primary" type="submit">Añadir</button>
-      </form>
-      <div class="filters" role="group" aria-label="Filtrar tareas">
-        <button type="button" data-filter="all" class="active">Todas</button>
-        <button type="button" data-filter="pending">Pendientes</button>
-        <button type="button" data-filter="done">Hechas</button>
-      </div>
-      <ul class="todo-list" id="todo-list"></ul>
-      <p class="empty" id="empty" hidden></p>
-      <div class="todo-footer"><span id="counter"></span><button type="button" class="link-btn" id="clear-done">Borrar completadas</button></div>
-      <p class="hint">Doble clic sobre una tarea para editarla. Se guardan solo en este navegador.</p>
-    </details>
   </section>
 </main>
 
@@ -847,160 +816,6 @@
   <p id="lb-cap"></p>
 </div>
 
-<script>
-(function () {
-  const STORAGE_KEY = 'tony-todos';
-  const form = document.getElementById('todo-form');
-  const input = document.getElementById('todo-input');
-  const list = document.getElementById('todo-list');
-  const empty = document.getElementById('empty');
-  const counter = document.getElementById('counter');
-  const clearDone = document.getElementById('clear-done');
-  const filterButtons = document.querySelectorAll('.filters button');
-
-  let filter = 'all';
-  let todos = load();
-
-  function load() {
-    try {
-      const data = JSON.parse(localStorage.getItem(STORAGE_KEY));
-      return Array.isArray(data) ? data : [];
-    } catch (e) {
-      return [];
-    }
-  }
-
-  function save() {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(todos)); } catch (e) {}
-  }
-
-  function newId() {
-    return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-  }
-
-  function render() {
-    list.innerHTML = '';
-    const visible = todos.filter(t =>
-      filter === 'all' ? true : filter === 'done' ? t.done : !t.done
-    );
-
-    visible.forEach(t => {
-      const li = document.createElement('li');
-      li.className = 'todo-item' + (t.done ? ' done' : '');
-      li.dataset.id = t.id;
-
-      const check = document.createElement('input');
-      check.type = 'checkbox';
-      check.checked = t.done;
-      check.setAttribute('aria-label', 'Marcar como hecha');
-
-      const text = document.createElement('span');
-      text.className = 'todo-text';
-      text.textContent = t.text;
-      text.title = 'Doble clic para editar';
-
-      const del = document.createElement('button');
-      del.type = 'button';
-      del.className = 'delete';
-      del.setAttribute('aria-label', 'Borrar tarea');
-      del.textContent = '×';
-
-      li.append(check, text, del);
-      list.appendChild(li);
-    });
-
-    const pending = todos.filter(t => !t.done).length;
-    counter.textContent = pending === 1 ? '1 pendiente' : pending + ' pendientes';
-    clearDone.hidden = !todos.some(t => t.done);
-
-    if (visible.length === 0) {
-      empty.hidden = false;
-      empty.textContent = todos.length === 0
-        ? 'Aún no hay tareas. ¡Añade la primera!'
-        : filter === 'done' ? 'No hay tareas completadas.' : 'No hay tareas pendientes. 🎉';
-    } else {
-      empty.hidden = true;
-    }
-  }
-
-  function update(id, changes) {
-    todos = todos.map(t => t.id === id ? Object.assign({}, t, changes) : t);
-    save();
-    render();
-  }
-
-  form.addEventListener('submit', e => {
-    e.preventDefault();
-    const text = input.value.trim();
-    if (!text) return;
-    todos.push({ id: newId(), text, done: false });
-    input.value = '';
-    save();
-    render();
-    input.focus();
-  });
-
-  list.addEventListener('change', e => {
-    if (e.target.type !== 'checkbox') return;
-    const id = e.target.closest('.todo-item').dataset.id;
-    update(id, { done: e.target.checked });
-  });
-
-  list.addEventListener('click', e => {
-    if (!e.target.classList.contains('delete')) return;
-    const id = e.target.closest('.todo-item').dataset.id;
-    todos = todos.filter(t => t.id !== id);
-    save();
-    render();
-  });
-
-  list.addEventListener('dblclick', e => {
-    const span = e.target.closest('.todo-text');
-    if (!span) return;
-    const li = span.closest('.todo-item');
-    const id = li.dataset.id;
-    const edit = document.createElement('input');
-    edit.className = 'todo-edit';
-    edit.value = span.textContent;
-    edit.maxLength = 200;
-    span.replaceWith(edit);
-    edit.focus();
-    edit.select();
-
-    let finished = false;
-    function finish(commit) {
-      if (finished) return;
-      finished = true;
-      const value = edit.value.trim();
-      if (commit && value) update(id, { text: value });
-      else if (commit && !value) { todos = todos.filter(t => t.id !== id); save(); render(); }
-      else render();
-    }
-    edit.addEventListener('keydown', ev => {
-      if (ev.key === 'Enter') finish(true);
-      if (ev.key === 'Escape') finish(false);
-    });
-    edit.addEventListener('blur', () => finish(true));
-  });
-
-  filterButtons.forEach(btn => {
-    btn.addEventListener('click', () => {
-      filter = btn.dataset.filter;
-      filterButtons.forEach(b => b.classList.toggle('active', b === btn));
-      render();
-    });
-  });
-
-  clearDone.addEventListener('click', () => {
-    todos = todos.filter(t => !t.done);
-    save();
-    render();
-  });
-
-  document.getElementById('year').textContent = new Date().getFullYear();
-  render();
-})();
-</script>
 <script>
 (function () {
   const lb = document.getElementById('lightbox');
